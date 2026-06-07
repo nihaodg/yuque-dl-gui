@@ -1,0 +1,13 @@
+{
+  "name": "yuque-helper-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "语雀下载助手前端",
+  "scripts": {
+    "dev": "echo 'Development mode not available - use wails dev'",
+    "build": "echo 'Build completed - vanilla JS'"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

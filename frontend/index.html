@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>语雀下载助手</title>
+    <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; font-size: 14px; background: #f5f7fa; overflow: hidden; }
+.app-container { display: flex; flex-direction: column; height: 100vh; max-width: 1400px; margin: 0 auto; padding: 20px; }
+.title-bar { background: #1B2636; color: white; padding: 12px 20px; border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 12px; }
+.title-bar h1 { font-size: 18px; font-weight: 600; }
+.subtitle { font-size: 13px; opacity: 0.8; }
+.main-content { display: grid; grid-template-columns: 40% 60%; gap: 20px; flex: 1; overflow: hidden; background: white; border-radius: 0 0 12px 12px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); border: 1px solid #ebeef5; }
+.config-card, .progress-card { padding: 20px; }
+h2 { font-size: 16px; margin-bottom: 20px; color: #303133; border-bottom: 2px solid #409eff; padding-bottom: 8px; display: inline-block; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: #606266; font-weight: 500; }
+input[type="text"] { width: 100%; padding: 10px 12px; border: 1px solid #dcdfe6; border-radius: 6px; font-size: 14px; }
+input[type="text"]:focus { outline: none; border-color: #409eff; box-shadow: 0 0 0 2px rgba(64,158,255,0.2); }
+.input-with-button { display: flex; gap: 8px; }
+button { padding: 10px 16px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
+.btn-secondary { background: white; color: #409eff; border: 1px solid #409eff; }
+.btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; flex: 1; min-width: 120px; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+.btn-primary.stopping { background: linear-gradient(135deg, #f093fb, #f5576c); }
+.btn-outline { background: white; color: #409eff; border: 1px solid #409eff; }
+.btn-gray { background: #f0f2f5; color: #303133; }
+.btn-text { background: none; border: none; color: #606266; cursor: pointer; padding: 6px 12px; font-size: 13px; }
+.checkbox-group { display: flex; gap: 20px; margin-top: 12px; }
+.checkbox-label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: #606266; }
+input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+.progress-bar { height: 24px; background: #f0f2f5; border-radius: 12px; overflow: hidden; margin-bottom: 8px; }
+.progress-fill { height: 100%; width: 0%; background: linear-gradient(135deg, #667eea, #764ba2); transition: width 0.3s; }
+.progress-fill.downloading::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); animation: shimmer 2s infinite; }
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.progress-fill.complete { background: #67c23a; }
+.progress-text { text-align: center; font-size: 13px; color: #606266; margin-bottom: 16px; }
+.log-container { background: #1B2636; border-radius: 8px; height: 300px; overflow-y: auto; font-family: Consolas, monospace; font-size: 12px; padding: 12px; }
+.log-line { margin: 2px 0; padding: 2px 5px; color: #4ecdc4; }
+.log-line.error { color: #ff6b6b; }
+.log-line.success { color: #67c23a; }
+.log-prefix { color: #67c23a; font-weight: bold; }
+.log-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+.toast { position: fixed; top: -60px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; color: white; font-size: 14px; z-index: 1000; transition: top 0.3s; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+.toast.show { top: 20px; }
+.toast.error { background: linear-gradient(135deg, #f56c6c, #f093fb); }
+.toast.success { background: linear-gradient(135deg, #67c23a, #40c057); }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="title-bar">
+            <h1>语雀下载助手</h1>
+            <span class="subtitle">语雀知识库一键下载工具</span>
+        </header>
+        <main class="main-content">
+            <div class="left-panel">
+                <div class="config-card">
+                    <h2>下载配置</h2>
+                    <div class="form-group">
+                        <label for="yuqueUrl">语雀知识库 URL *</label>
+                        <input type="text" id="yuqueUrl" placeholder="例如：https://www.yuque.com/yuque/thyzgp">
+                    </div>
+                    <div class="form-group">
+                        <label for="downloadDir">下载目录</label>
+                        <div class="input-with-button">
+                            <input type="text" id="downloadDir" placeholder="输入路径如：C:\Users\YourName\Downloads">
+                            <button id="browseBtn" class="btn-secondary">浏览...</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="cookieToken">Cookie Token</label>
+                        <input type="text" id="cookieToken" placeholder="私有知识库需要">
+                    </div>
+                    <div class="form-group">
+                        <label for="cookieKey">Cookie Key</label>
+                        <input type="text" id="cookieKey" value="_yuque_session">
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label"><input type="checkbox" id="ignoreImages">忽略图片不下载</label>
+                        <label class="checkbox-label"><input type="checkbox" id="generateToc">生成文档目录</label>
+                    </div>
+                    <div class="button-group" style="display:flex; gap:10px; margin-top:24px;">
+                        <button id="startBtn" class="btn-primary">开始下载</button>
+                        <button id="previewBtn" class="btn-outline">本地预览</button>
+                        <button id="openDirBtn" class="btn-gray">打开目录</button>
+                    </div>
+                </div>
+            </div>
+            <div class="right-panel">
+                <div class="progress-card">
+                    <h2>下载进度</h2>
+                    <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+                    <div id="progressText" class="progress-text">等待开始...</div>
+                    <div class="log-container"><div id="logContent" class="log-content"></div></div>
+                    <div class="log-actions">
+                        <button id="clearLogsBtn" class="btn-text">清空日志</button>
+                        <button id="copyLogsBtn" class="btn-text">复制日志</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <div id="toast" class="toast"></div>
+    </div>
+    <script>
+// 内联脚本，不依赖任何模块加载
+window.appInit = function() {
+    console.log('=== APP INIT ===');
+    
+    // 检查 Wails
+    if (!window.go || !window.go.main || !window.go.main.App) {
+        console.error('Wails runtime NOT available!');
+        document.body.innerHTML = '<div style="padding:50px;text-align:center;"><h1 style="color:red">⚠️ Wails 未初始化</h1><p>请重启应用</p></div>';
+        return;
+    }
+    console.log('✅ Wails OK');
+    
+    // DOM 元素
+    const els = {
+        yuqueUrl: document.getElementById('yuqueUrl'),
+        downloadDir: document.getElementById('downloadDir'),
+        cookieToken: document.getElementById('cookieToken'),
+        cookieKey: document.getElementById('cookieKey'),
+        ignoreImages: document.getElementById('ignoreImages'),
+        generateToc: document.getElementById('generateToc'),
+        startBtn: document.getElementById('startBtn'),
+        previewBtn: document.getElementById('previewBtn'),
+        openDirBtn: document.getElementById('openDirBtn'),
+        browseBtn: document.getElementById('browseBtn'),
+        progressFill: document.getElementById('progressFill'),
+        progressText: document.getElementById('progressText'),
+        logContent: document.getElementById('logContent'),
+        clearLogsBtn: document.getElementById('clearLogsBtn'),
+        copyLogsBtn: document.getElementById('copyLogsBtn'),
+        toast: document.getElementById('toast'),
+    };
+    
+    let logs = [], currentDir = '', progress = {total:0,current:0,percent:0};
+    
+    console.log('✅ Elements loaded');
+    
+    // 测试连接
+    window.go.main.App.GetSystemInfo().then(info => {
+        console.log('✅ Connected:', info);
+        appendLog('✅ 系统就绪 [' + info.os + '/' + info.version + ']', 'success');
+    }).catch(err => {
+        console.error('❌ Connection error:', err);
+        appendLog('❌ 后端连接失败', 'error');
+    });
+    
+    // ============ 浏览按钮 ============
+    console.log('🔍 Setting up browse button:', els.browseBtn ? 'FOUND' : 'NOT FOUND');
+    if (els.browseBtn) {
+        els.browseBtn.onclick = function() {
+            console.log('🖱️ BROWSE CLICKED!');
+            appendLog('📂 请选择目录...', 'info');
+            
+            // 尝试调用 Go 后端
+            if (window.go.main.App.SelectDownloadDir) {
+                console.log('📞 Calling SelectDownloadDir...');
+                window.go.main.App.SelectDownloadDir().then(dir => {
+                    console.log('📁 Got directory:', dir);
+                    if (dir) {
+                        els.downloadDir.value = dir;
+                        currentDir = dir;
+                        appendLog('✅ 已选择：' + dir, 'success');
+                    }
+                }).catch(err => {
+                    console.error('❌ SelectDownloadDir error:', err);
+                    // 使用 prompt 回退
+                    const input = prompt('文件夹选择不可用，请手动输入路径:', currentDir || 'C:\\Users\\Public\\Downloads');
+                    if (input) {
+                        els.downloadDir.value = input;
+                        currentDir = input;
+                        appendLog('✅ 目录设置：' + input, 'success');
+                    }
+                });
+            } else {
+                console.error('❌ SelectDownloadDir method NOT FOUND');
+                // 直接 prompt
+                const input = prompt('请手动输入下载目录路径:', 'C:\\Users\\Public\\Downloads');
+                if (input) {
+                    els.downloadDir.value = input;
+                    currentDir = input;
+                    appendLog('✅ 目录设置：' + input, 'success');
+                }
+            }
+        };
+        console.log('✅ Browse button handler attached');
+    }
+    
+    // ============ 开始按钮 ============
+    if (els.startBtn) {
+        els.startBtn.onclick = async function() {
+            console.log('🖱️ START CLICKED');
+            try {
+                const isDownloading = await window.go.main.App.IsDownloading();
+                if (isDownloading) {
+                    console.log('🛑 Stopping...');
+                    await window.go.main.App.StopDownload();
+                    els.startBtn.textContent = '开始下载';
+                    els.startBtn.classList.remove('stopping');
+                    showToast('已停止', 'success');
+                } else {
+                    console.log('▶️ Starting...');
+                    const url = els.yuqueUrl.value.trim();
+                    if (!url) { showToast('请输入 URL', 'error'); return; }
+                    
+                    const params = {
+                        url: url,
+                        token: els.cookieToken.value.trim(),
+                        cookieKey: els.cookieKey.value.trim(),
+                        downloadDir: els.downloadDir.value.trim(),
+                        ignoreImages: els.ignoreImages.checked,
+                        generateToc: els.generateToc.checked
+                    };
+                    console.log('📋 Params:', params);
+                    
+                    els.startBtn.textContent = '停止下载';
+                    els.startBtn.classList.add('stopping');
+                    
+                    await window.go.main.App.StartDownload(
+                        params.url, params.token, params.cookieKey,
+                        params.downloadDir, params.ignoreImages, params.generateToc
+                    );
+                    
+                    showToast('下载已开始', 'success');
+                }
+            } catch(err) {
+                console.error('❌ Start error:', err);
+                showToast(err.message, 'error');
+                els.startBtn.textContent = '开始下载';
+                els.startBtn.classList.remove('stopping');
+            }
+        };
+    }
+    
+    // ============ 其他按钮 ============
+    if (els.previewBtn) els.previewBtn.onclick = () => {
+        currentDir = currentDir || els.downloadDir.value;
+        if (currentDir) window.go.main.App.PreviewLocalFile(currentDir).catch(e => showToast(e.message, 'error'));
+        else showToast('请先选择目录', 'error');
+    };
+    
+    if (els.openDirBtn) els.openDirBtn.onclick = () => {
+        currentDir = currentDir || els.downloadDir.value;
+        if (currentDir) window.go.main.App.OpenDownloadDir(currentDir).catch(e => showToast(e.message, 'error'));
+        else showToast('请先选择目录', 'error');
+    };
+    
+    if (els.clearLogsBtn) els.clearLogsBtn.onclick = () => { logs = []; els.logContent.innerHTML = ''; };
+    
+    if (els.copyLogsBtn) els.copyLogsBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(logs.join('\n')); els.copyLogsBtn.textContent='✓已复制'; setTimeout(()=>els.copyLogsBtn.textContent='复制日志',1500); } catch(e) {}
+    };
+    
+    // ============ 事件监听 ============
+    if (window.runtime && window.runtime.EventsOn) {
+        window.runtime.EventsOn('download:complete', () => {
+            console.log('✅ DOWNLOAD COMPLETE');
+            els.startBtn.textContent = '开始下载';
+            els.startBtn.classList.remove('stopping');
+            els.progressFill.style.width = '100%';
+            els.progressText.textContent = '✓ 下载完成';
+            appendLog('✅ 下载完成', 'success');
+            showToast('下载完成！', 'success');
+        });
+        
+        window.runtime.EventsOn('download:stopped', () => {
+            console.log('⏹️ DOWNLOAD STOPPED');
+            els.startBtn.textContent = '开始下载';
+            els.startBtn.classList.remove('stopping');
+            appendLog('⏹️ 已停止', 'error');
+        });
+        
+        window.runtime.EventsOn('log', msg => {
+            console.log('[LOG]', msg);
+            appendLog(typeof msg === 'string' ? msg : msg.message, 'info');
+        });
+        
+        window.runtime.EventsOn('progress', p => {
+            console.log('[PROGRESS]', p);
+            if (p.total) progress.total = p.total;
+            if (p.current) progress.current = p.current;
+            if (p.percent !== undefined) progress.percent = p.percent;
+            if (p.currentFile) appendLog('📄 ' + p.currentFile, 'info');
+            if (progress.total > 0) {
+                els.progressFill.style.width = progress.percent + '%';
+                els.progressText.textContent = progress.current + '/' + progress.total + ' (' + progress.percent + '%)';
+            }
+        });
+        
+        window.runtime.EventsOn('error', msg => {
+            console.error('[ERROR]', msg);
+            appendLog('❌ ' + msg, 'error');
+            showToast('错误：' + msg, 'error');
+        });
+    }
+    
+    // ============ 辅助函数 ============
+    function appendLog(msg, type) {
+        const t = new Date().toLocaleTimeString();
+        logs.push('[' + t + '] ' + msg);
+        const div = document.createElement('div');
+        div.className = 'log-line ' + (type || 'info');
+        div.textContent = '> ' + msg;
+        els.logContent.appendChild(div);
+        els.logContent.scrollTop = els.logContent.scrollHeight;
+    }
+    
+    function showToast(msg, type) {
+        if (!els.toast) return;
+        els.toast.textContent = msg;
+        els.toast.className = 'toast show ' + (type || 'error');
+        setTimeout(() => els.toast.className = 'toast', 3000);
+    }
+    
+    console.log('=== APP READY ===');
+    appendLog('👋 应用已启动', 'success');
+};
+
+// 页面加载后立即执行
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', window.appInit);
+} else {
+    window.appInit();
+}
+    </script>
+</body>
+</html>

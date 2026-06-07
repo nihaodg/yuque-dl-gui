@@ -1,0 +1,50 @@
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Output files
+*.out
+*.gcno
+*.gcda
+
+# Wails
+wails.log
+bin/
+build/bin/
+frontend/dist/
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Go
+go.work
+*.exe~
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/
+
+# Build artifacts
+*.a
+
+# Token and secrets
+*.env
+.env.local
